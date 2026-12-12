@@ -17,7 +17,10 @@ C4Context
   Rel(admin, ticketSystem, "Mengelola event, kuota tiket, dan laporan")
   Rel(ticketSystem, paymentGw, "Meminta transaksi & menerima callback pembayaran")
   Rel(ticketSystem, notifSvc, "Mengirim e-ticket dan notifikasi status pesanan")
+```
 
+## 2. C4 Container Diagram
+```mermaid
 C4Container
   title Container Diagram - Sistem Tiket Konser Lokal
 
@@ -43,5 +46,4 @@ C4Container
   Rel(orderSvc, msgBroker, "Mempublikasikan event order / pembayaran", "AMQP/Kafka")
   Rel(orderSvc, paymentGw, "Membuat tagihan & verifikasi webhook", "HTTPS")
   Rel(msgBroker, notifSvc, "Memicu pengiriman e-ticket", "Async")
-
-  
+```
