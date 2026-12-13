@@ -11,7 +11,7 @@ Platform penjualan tiket konser dan festival lokal (±10.000 tiket per acara, ±
 | 24161562060 | Atha Yahabibi | Perancang Diagram (`docs/arsitektur.md` + `README.md`) |
 
 ## Aplikasi dasar
-Buku tamu dari repo `cc-NIM-app` milik `[NAMA_PEMILIK_REPO]`, dipilih karena struktur kodenya paling rapi, sudah berjalan lancar dengan `docker compose` (P7), dan manifest `k8s/app.yaml`-nya sudah teruji di klaster `kind` (P8).
+Buku tamu dari repo `cc-NIM-app` milik `[MOHAMMAD ASLAM NAUFAL]`, dipilih karena struktur kodenya paling rapi, sudah berjalan lancar dengan `docker compose` (P7), dan manifest `k8s/app.yaml`-nya sudah teruji di klaster `kind` (P8).
 
 ## Cara menjalankan
 - Docker compose (P7): `docker compose up -d --build`, buka `localhost:8080`
