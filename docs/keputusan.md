@@ -56,3 +56,5 @@ Pengujian dilakukan dengan menggeser **10 poin bobot** antar-kriteria sambil men
   - *Risiko:* Semakin praktis layanan yang diurus *provider*, semakin besar potensi ketergantungan pada fitur khusus *provider* dan biaya keluar data (*egress*) saat trafik besar atau migrasi.
   - *Exit plan:* Memakai **container & DB standar**, menjaga **logika bisnis terpisah** dari fitur spesifik *provider*, menyimpan **backup di tempat lain**, serta memastikan **data bisa diekspor** dalam format standar.
 - **Kondisi peninjauan ulang (*review trigger*):** Keputusan ini ditinjau ulang jika jumlah acara atau tiket naik jauh dari perkiraan awal, biaya bulanan atau *egress* melampaui batas anggaran, terjadi perubahan regulasi (UU PDP / PSE), atau muncul kebutuhan performa/ketersediaan baru.
+
+edit
