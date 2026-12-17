@@ -28,9 +28,8 @@ C4Container
 
   Container_Boundary(platform, "Platform Tiket Konser") {
     Container(webApp, "Web / Mobile App", "Frontend", "Antarmuka katalog konser, ruang tunggu/antrean ticket war, dan checkout")
-    Container(apiGateway, "API Gateway & Queue Guard", "Routing & Rate Limiting", "Menyaring lonjakan request saat ticket war dan meneruskan ke layanan inti")
-    Container(orderSvc, "Ticket & Order Service", "Backend Service", "Mengelola antrean/hold kuota tiket, pembuatan order, dan validasi pembayaran")
-    Container(cacheStore, "In-Memory Cache & Lock", "Redis", "Menyimpan antrean virtual, token akses ticket war, dan lock kuota sementara (TTL)")
+    Container(orderSvc, "Ticket & Order Service", "Backend Service", "Menangani rate limiting, antrean/hold kuota tiket, pembuatan order, dan validasi pembayaran")
+    Container(cacheStore, "In-Memory Cache & Lock", "Redis", "Menyimpan antrean virtual, token akses ticket war, rate limit, dan lock kuota sementara (TTL)")
     Container(mainDb, "Primary Database", "Relational DB", "Menyimpan data event, tiket terbit, user, dan riwayat transaksi final")
     Container(msgBroker, "Message Broker", "Event Queue", "Memproses event pembayaran sukses, penerbitan e-ticket, dan release hold expired")
   }
@@ -39,9 +38,8 @@ C4Container
   System_Ext(notifSvc, "Layanan Notifikasi", "Pengiriman e-ticket")
 
   Rel(pembeli, webApp, "Menggunakan", "HTTPS")
-  Rel(webApp, apiGateway, "Mengirim request & status antrean", "HTTPS/JSON")
-  Rel(apiGateway, orderSvc, "Meneruskan permintaan yang lolos guard", "HTTPS/gRPC")
-  Rel(orderSvc, cacheStore, "Membaca/menulis antrean & lock kuota cepat", "TCP")
+  Rel(webApp, orderSvc, "Mengirim request antrean, reservasi & checkout", "HTTPS/JSON")
+  Rel(orderSvc, cacheStore, "Cek rate limit, antrean & lock kuota cepat", "TCP")
   Rel(orderSvc, mainDb, "Menyimpan data order & status tiket", "SQL")
   Rel(orderSvc, msgBroker, "Mempublikasikan event order / pembayaran", "AMQP/Kafka")
   Rel(orderSvc, paymentGw, "Membuat tagihan & verifikasi webhook", "HTTPS")
