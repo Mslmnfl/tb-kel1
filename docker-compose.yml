@@ -1,7 +1,8 @@
-# docker-compose.yml (P7 slide 25; dipakai lagi di P8)
+# docker-compose.yml (P7 slide 25; dipakai lagi di P8 & P10)
 services:
   app:
     build: .
+    image: ${IMAGE:-tb-app:dev} # P10: di CI = image yang diuji lalu di-push
     ports: ["8080:8080"]
     environment:
       DATABASE_URL: postgresql://app:latihan@db:5432/app
