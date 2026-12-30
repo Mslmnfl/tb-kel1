@@ -40,3 +40,32 @@
   - 100 VU: $100 \div (1 + 0.14375) \approx 87.43\text{ req/s}$ (terukur: `84.87/s`).
 - **Titik lutut:** *Throughput* masih naik sebanding dengan jumlah VU (`0.94 → 22.64 → 44.40 → 84.87 req/s`), `p95` tetap jauh di bawah `1000 ms`, dan *error rate* tetap `0.00%`, sehingga **titik lutut belum terlihat sampai 100 VU**.
 - **Perbandingan `max` vs `p95`:** Pada 25 VU (`max=4.21s`, `p95=44.77ms`) dan 50 VU (`max=5.32s`, `p95=49.23ms`) terlihat beberapa permintaan menunggu cukup lama meski mayoritas sangat cepat — disimpan sebagai bahan investigasi untuk P11.
+
+## Tabel 4. Hasil Uji Pulih Lokal / MTTR (F.3)
+
+Pengujian dilakukan di lingkungan lokal (`docker compose`) dengan menghentikan container database (`docker compose stop db`) lalu menyalakannya kembali (`docker compose start db`) sambil memantau endpoint `/health` menggunakan `pantau.sh`.
+
+| Pengujian | Waktu `503` Pertama | Waktu `200` Pertama | Waktu Pulih | Status (Kriteria < 5 menit) |
+| :--- | :---: | :---: | :---: | :---: |
+| Uji 1 | 11:26:53 | 11:27:13 | 20 detik | Lulus |
+| Uji 2 | 11:31:06 | 11:31:28 | 22 detik | Lulus |
+| Uji 3 | 11:36:37 | 11:36:58 | 21 detik | Lulus |
+
+* **MTTR Lokal (rata-rata):** `(20 + 22 + 21) ÷ 3` = **21 detik** (memenuhi kriteria lulus: **MTTR < 5 menit**).
+
+### Hasil Uji Restart / Redeploy di SnapDeploy (F.3)
+
+Pengujian dilakukan pada layanan *live* di **SnapDeploy** (`https://tb-kel1-783ca.containers.snapdeploy.app`) dengan memantau endpoint `/health` menggunakan `pantau.sh` saat container di-restart/redeploy.
+
+* **Kondisi normal awal:** `13:16:21` – `13:16:45` (HTTP `200`)
+* **Mulai gangguan (`503` pertama):** `13:16:50`
+* **Gangguan berakhir (`503` terakhir):** `13:17:45`
+* **Pulih (`200` pertama):** `13:17:48`
+* **Total waktu henti (*downtime*):** **58 detik** (memenuhi kriteria lulus: **MTTR < 5 menit**)
+
+## G. Evaluasi & Kesimpulan
+
+Berdasarkan seluruh rangkaian pengujian pada Tabel 1–4:
+* **Fungsional:** Seluruh *test case* (`F-01` s.d. `F-07`) lulus setelah perbaikan validasi input pada `F-04`.
+* **Performa (`k6`):** Beban hingga **100 VU** menghasilkan *throughput* `84.87 req/s`, `p95` sebesar `40.43 ms` (< `1000 ms`), dan *error rate* `0.00%` (< `1%`).
+* **Pemulihan (MTTR):** Pada simulasi gangguan database lokal, rata-rata waktu pulih (**MTTR**) adalah **21 detik**. Pada pengujian *restart/redeploy* layanan *live* di **SnapDeploy**, sistem mengalami *downtime* (`503`) selama **58 detik** sebelum kembali normal (`200`). Keduanya masih jauh di bawah batas maksimal kriteria **5 menit**.
