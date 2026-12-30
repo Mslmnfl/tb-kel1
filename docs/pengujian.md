@@ -40,3 +40,43 @@
   - 100 VU: $100 \div (1 + 0.14375) \approx 87.43\text{ req/s}$ (terukur: `84.87/s`).
 - **Titik lutut:** *Throughput* masih naik sebanding dengan jumlah VU (`0.94 → 22.64 → 44.40 → 84.87 req/s`), `p95` tetap jauh di bawah `1000 ms`, dan *error rate* tetap `0.00%`, sehingga **titik lutut belum terlihat sampai 100 VU**.
 - **Perbandingan `max` vs `p95`:** Pada 25 VU (`max=4.21s`, `p95=44.77ms`) dan 50 VU (`max=5.32s`, `p95=49.23ms`) terlihat beberapa permintaan menunggu cukup lama meski mayoritas sangat cepat — disimpan sebagai bahan investigasi untuk P11.
+
+## Tabel 4. Availability dan Reliability (F.1–F.3)
+
+| Pengukuran | Hasil | Bukti |
+| :--- | :--- | :--- |
+| Lama monitor (jam) dan total cek | `[ISI SETELAH 24-48 JAM]` jam, `[ISI]` cek (interval 5 menit) | Screenshot UptimeRobot/Better Stack (F.1–F.2) |
+| Cek berhasil / gagal; uptime (%) | `[ISI]` berhasil / `[ISI]` gagal; `[ISI]%` | Hitungan F.2: cek berhasil ÷ total cek × 100% |
+| Waktu pulih uji 1 / 2 / 3 (detik) | 20 detik / 22 detik / 21 detik | Uji 1: `11:26:53` → `11:27:13`; Uji 2: `11:31:06` → `11:31:28`; Uji 3: `11:36:37` → `11:36:58` |
+| MTTR lokal (detik) | **21 detik** | `(20 + 22 + 21) ÷ 3 = 21 detik` |
+| Deploy/Restart SnapDeploy: kode selain 200 (jumlah, jam) | HTTP `503` selama **58 detik** (`13:16:50` – `13:17:48`) | Screenshot `pantau.sh` ke `https://tb-kel1-783ca.containers.snapdeploy.app` |
+
+## G.1 Tabel Target vs Hasil
+
+### Tabel 5. Target vs Hasil
+
+| Kriteria | Target | Hasil | Status | Catatan |
+| :--- | :--- | :--- | :---: | :--- |
+| Fungsional (F-01 s.d. F-07) | Semua *test case* lulus | 7 dari 7 lulus | Lulus | F-04 sempat gagal (`500`), lulus setelah perbaikan validasi tipe data |
+| Kinerja (`k6`, 100 VU) | `p95 < 1000 ms` | `p95 = 40.43 ms` | Lulus | `throughput = 84.87 req/s`, titik lutut belum terlihat sampai 100 VU |
+| Error rate (`k6`, 100 VU) | `< 1%` | `0.00%` | Lulus | Tidak ada permintaan gagal selama *load test* |
+| Availability (`/health`, ≥ 24 jam) | Uptime ≥ 99% | `[ISI SETELAH 24-48 JAM]` | `[Lulus / Belum]` | Menunggu hasil monitor UptimeRobot/Better Stack (F.1–F.2) |
+| Reliability (MTTR lokal) | `< 5 menit` (300 detik) | **21 detik** | Lulus | Rata-rata dari 3 kali uji pulih lokal (20, 22, 21 detik) |
+| Restart/Redeploy SnapDeploy | Tidak ada gangguan / `< 5 menit` | `503` selama **58 detik** | Lulus | Masih di bawah 5 menit, tetapi sempat *downtime* saat container restart |
+
+### Tabel 6. Usulan SLO Awal (Bahan P11)
+
+| Yang diukur (SLI) | Hasil P10 | Usulan SLO awal |
+| :--- | :--- | :--- |
+| Uptime `/health` per bulan | `[ISI]`% (jendela 24–48 jam) | **≥ 99%** (boleh mati ±7 jam 18 menit/bulan) |
+| `p95` halaman utama pada 100 VU | `40.43 ms` | **`p95 < 1000 ms`** (bisa diperketat ke `< 200 ms` pada P11) |
+| Error rate saat *load test* | `0.00%` | **`< 1%`** |
+
+## G.2 Jawaban Pertanyaan Diskusi Kelompok
+
+1. **Dari B.6 (Pipeline menolak versi rusak):** Saat langkah `Test` gagal (merah), langkah sesudahnya yaitu `Push ke GHCR` dan `Deploy` otomatis dihentikan (tidak dijalankan), dan tombol merge PR terkunci oleh ruleset. Hal ini melindungi pengguna karena kode yang rusak atau gagal `/health` tidak akan pernah di-deploy ke lingkungan produksi.
+2. **Tag hash commit + `imgURL` dan cara rollback:** Tag hash commit 7 karakter (dipasangkan dengan `imgURL`) memastikan image yang di-deploy benar-benar sama dengan image yang lolos uji di CI, tidak tertimpa oleh tag `latest` yang berubah-ubah. Jika versi baru ternyata rusak, *rollback* cukup dilakukan dengan men-deploy ulang tag hash commit sebelumnya yang sudah terbukti sehat (misalnya dengan mengubah tag image di platform deploy atau me-*revert* commit dan menjalankan pipeline kembali).
+3. **OIDC tanpa kunci:** Jika menggunakan OIDC ke cloud provider, kita tidak lagi perlu menyimpan access key/secret jangka panjang di GitHub Secrets (cukup konfigurasi non-rahasia seperti role ARN / project ID / region). Klaim `sub` di dalam token OIDC mencantumkan identitas pemilik, nama repo, dan branch spesifik sehingga repo atau branch lain tidak bisa menukar token tersebut untuk mengakses kredensial cloud.
+4. **Mengapa `p95` lebih tepat sebagai target daripada rata-rata:** Nilai rata-rata dapat menyembunyikan lonjakan latensi pada sebagian kecil permintaan yang sangat lambat. Sebagai contoh pada Tabel 3, saat 100 VU rata-ratanya `143.75 ms` namun pada pengujian 25 VU dan 50 VU terdapat nilai `max` hingga `4.21s` dan `5.32s` meski `p95` hanya `44.77 ms` dan `49.23 ms`. Metrik `p95` memastikan 95% pengguna mendapatkan pengalaman di bawah batas waktu yang ditentukan.
+5. **Efek Neon mati 2 menit terhadap `/health` vs `/healthz`:** Karena `/health` melakukan pengecekan dalam ke database (deep health check), saat Neon mati 2 menit maka `/health` akan mengembalikan `503` sehingga monitor mendeteksi gangguan dan trafik bisa ditahan agar pengguna tidak mendapat error 500. Keuntungannya adalah deteksi kegagalan dependensi lebih akurat; kerugiannya adalah container bisa dianggap tidak sehat/di-restart berulang kali padahal masalahnya ada di database. Sebaliknya, `/healthz` (shallow check) hanya memastikan proses web masih hidup, sehingga tidak memicu restart yang tidak perlu tetapi gagal mendeteksi putusnya koneksi database.
+6. **Kriteria yang belum lulus dan dugaan penyebabnya:** Untuk pengujian yang sudah selesai (fungsional setelah perbaikan F-04, performa `k6`, dan MTTR lokal 21 detik), seluruhnya sudah lulus target. Catatan khusus yang perlu diinvestigasi pada P11 adalah munculnya beberapa permintaan lambat (`max` 4–5 detik pada 25–50 VU) serta terjadinya *downtime* `503` selama 58 detik saat proses *restart/redeploy* di SnapDeploy. Sementara itu, status availability (F.1–F.2) akan ditetapkan setelah monitor berjalan 24–48 jam.
