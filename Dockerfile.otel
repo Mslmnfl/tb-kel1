@@ -13,7 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # BARU 1: ekstensi opentelemetry dari PECL (versi dikunci)
-RUN pecl install opentelemetry-1.4.2 && docker-php-ext-enable opentelemetry
+RUN pecl channel-update pecl.php.net \
+    && pecl install opentelemetry-1.4.2 \
+    && docker-php-ext-enable opentelemetry
 
 ENV PORT=8080
 RUN sed -i 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf \
