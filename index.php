@@ -45,6 +45,12 @@ if ($path === "/healthz") { // dangkal: proses hidup
     $st = db()->prepare("INSERT INTO tamu (nama) VALUES (?)"); // ? = parameter
     $st->execute([mb_substr($nama, 0, 80)]);
     header("Location: /", true, 302);
+} elseif ($path === "/lambat") {
+    $pdo = db();
+    $pdo->query("SELECT pg_sleep(0.3)");
+    $n = (int) $pdo->query("SELECT count(*) FROM tamu")->fetchColumn();
+    error_log("INFO laporan lambat dibuat, $n tamu");
+    json(["status" => "ok", "tamu" => $n]);
 } elseif ($path === "/") {
     $sql = "SELECT nama, waktu FROM tamu ORDER BY id DESC LIMIT 20";
     $rows = db()->query($sql)->fetchAll();
